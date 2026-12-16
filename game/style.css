@@ -70,3 +70,21 @@ h2 { font-size: 42px; color: #ffd75e; text-shadow: 0 3px 0 rgba(0,0,0,.35); marg
 .map-cell .s .off { color: rgba(255,247,230,.25); }
 @media (pointer: coarse) { .panel-card { box-shadow: none; } }
 @media (prefers-reduced-motion: reduce) { .panel-card { animation: none; } }
+
+/* v2 magnifier toggle: pressed state must read at a glance on touch. */
+.hbtn.on { background: #ffd75e; color: #3a2403; border-color: #fff7e6;
+  box-shadow: 0 0 0 3px rgba(255,215,94,.45); }
+
+/* v2 portrait stage (680 logical px wide): HUD compacts, cards fit,
+   the level map becomes 2x2. Pictures stack in canvas, not CSS. */
+#stage.portrait #hud { gap: 7px; padding: 8px 10px; }
+#stage.portrait #hud-title { font-size: 20px; }
+#stage.portrait #hud-timer, #stage.portrait #hud-score {
+  font-size: 20px; min-width: 66px; padding: 3px 6px; }
+#stage.portrait #hud-combo { font-size: 16px; }
+#stage.portrait .hbtn { min-width: 42px; height: 42px; font-size: 18px; padding: 0 7px; }
+#stage.portrait .panel-card { max-width: 600px; padding: 28px 30px; }
+#stage.portrait .wide-card { width: 620px; }
+#stage.portrait h1 { font-size: 58px; }
+#stage.portrait #map-grid { grid-template-columns: repeat(2, 1fr); }
+#stage.portrait .big { width: 300px; }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Twin Isles — Spot the Difference</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <div id="wrap">
@@ -18,7 +18,7 @@
       <div id="hud-score" title="Score">0</div>
       <div id="hud-combo" class="hidden">COMBO x2</div>
       <button id="btn-hint" class="hbtn wide" title="Hint (H)">&#128161; Hint <span id="hint-n">3</span></button>
-      <button id="btn-zoom" class="hbtn" title="Hold to magnify (Z)">&#128269;</button>
+      <button id="btn-zoom" class="hbtn" title="Magnifier on/off (Z)" aria-pressed="false">&#128269;</button>
       <button id="btn-pause" class="hbtn" title="Pause (P)">&#10073;&#10073;</button>
     </div>
 
@@ -26,12 +26,12 @@
       <div class="panel-card">
         <h1>TWIN ISLES</h1>
         <p class="sub">Spot the Difference</p>
-        <p class="how">Two pictures, almost the same. Click every difference you can find
+        <p class="how" id="how-title">Two pictures, almost the same. Click every difference you can find
         in either picture before the clock runs out. Wrong clicks cost 5 seconds.
         Arrow keys aim, Enter marks, H hints, hold Z to magnify.</p>
         <button id="btn-play" class="big">Play</button>
         <button id="btn-map" class="big alt">Level Map</button>
-        <p class="ver">v1.0</p>
+        <p class="ver">v2.0</p>
       </div>
     </div>
 
@@ -73,15 +73,8 @@
       </div>
     </div>
 
-    <div id="rotate" class="hidden">
-      <div class="panel-card">
-        <h2>Rotate to landscape</h2>
-        <p class="how">Twin Isles plays best sideways, with both pictures side by side.</p>
-        <button id="btn-anyway" class="big">Play anyway</button>
-      </div>
-    </div>
   </div>
 </div>
-<script type="module" src="src/game.js"></script>
+<script type="module" src="src/game.js?v=2"></script>
 </body>
 </html>

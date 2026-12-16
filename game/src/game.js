@@ -1,14 +1,25 @@
 // Twin Isles engine: state, input, HUD, effects. The two pictures are painted
 // once per level into offscreen canvases; each frame only blits them and draws
 // markers/particles on top, so a click never re-renders the scene.
-import { PW, PH } from './paint.js';
-import { LEVELS } from './levels.js';
-import { sfx } from './audio.js';
+import { PW, PH } from './paint.js?v=2';
+import { LEVELS } from './levels.js?v=2';
+import { sfx } from './audio.js?v=2';
 
-const W = 1280, H = 720;
-const PANEL_Y = 86, LEFT_X = 42, RIGHT_X = W - 42 - PW;
 const $ = id => document.getElementById(id);
 const cv = $('cv'), g = cv.getContext('2d');
+
+/* v2 layout: the logical stage itself reflows. Landscape keeps the v1
+   side-by-side frame; a portrait phone gets a tall frame with the two
+   pictures stacked, so each picture stays big enough to actually search
+   instead of shrinking into a letterboxed strip behind a rotate overlay.
+   Panel coordinates (where diffs live) never change — only placement. */
+const LAND = { W: 1280, H: 720, portrait: false,
+  panels: [{ x: 42, y: 86 }, { x: 1280 - 42 - PW, y: 86 }] };
+const PORT = { W: 680, H: 1220, portrait: true,
+  panels: [{ x: 60, y: 86 }, { x: 60, y: 86 + PH + 20 }] };
+let LAY = LAND;
+const coarsePointer = matchMedia('(pointer: coarse)').matches ||
+  'ontouchstart' in window;
 
 const params = new URLSearchParams(location.search);
 const shotMode = params.has('shot') ? Math.min(4, Math.max(1, +params.get('shot') || 1)) : 0;
@@ -17,7 +28,7 @@ const S = {
   screen: 'title', level: 0, found: new Set(), score: 0, combo: 0, bestCombo: 0,
   timeLeft: 0, hints: 3, wrong: 0, aim: { x: PW / 2, y: PH / 2 }, aimOn: false,
   particles: [], marks: [], banner: '', bannerT: 0, hintPulse: null,
-  shake: 0, loupe: null, startedAt: 0, frozen: false,
+  shake: 0, loupe: null, loupeOn: false, startedAt: 0, frozen: false,
 };
 let panelL = null, panelR = null;
 let progress = loadProgress();
@@ -54,7 +65,7 @@ function startLevel(idx, opts = {}) {
   S.aim = { x: PW / 2, y: PH / 2 };
   S.frozen = !!opts.frozen;
   panelL = paintPanel(lv, new Set());
-  panelR = paintPanel(lv, new Set(lv.diffs.map((_, i) => i)));
+  panelR = paintPanel(lv, new Set(lv.diffs.map(d => d.k)));
   $('hud-title').textContent = `${idx + 1}. ${lv.name}`;
   show('play');
   banner(opts.banner || `Find ${lv.diffs.length} differences!`);
@@ -209,20 +220,26 @@ const THEMES = [
   ['#3a2a5e', '#211741'], ['#2a3f66', '#16233f'],
 ];
 
-function drawPanel(img, x, label) {
+function drawPanel(img, pos, label) {
+  const { x, y } = pos;
   g.save();
   g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 18; g.shadowOffsetY = 6;
   g.fillStyle = '#fff7e6';
-  g.beginPath(); g.roundRect(x - 7, PANEL_Y - 7, PW + 14, PH + 14, 16); g.fill();
+  g.beginPath(); g.roundRect(x - 7, y - 7, PW + 14, PH + 14, 16); g.fill();
   g.restore();
   g.save();
-  g.beginPath(); g.roundRect(x, PANEL_Y, PW, PH, 10); g.clip();
-  g.drawImage(img, x, PANEL_Y, PW, PH);
+  g.beginPath(); g.roundRect(x, y, PW, PH, 10); g.clip();
+  g.drawImage(img, x, y, PW, PH);
   g.restore();
-  g.font = '800 17px "Trebuchet MS", sans-serif';
+  // v2: the label rides inside the frame corner, freeing the strip under
+  // the pictures for the toast so it never covers the art.
+  g.font = '800 15px "Trebuchet MS", sans-serif';
+  const tw = g.measureText(label).width + 22;
+  g.fillStyle = 'rgba(10,18,36,.62)';
+  g.beginPath(); g.roundRect(x + 10, y + 10, tw, 28, 14); g.fill();
+  g.fillStyle = 'rgba(255,247,230,.95)';
   g.textAlign = 'center';
-  g.fillStyle = 'rgba(255,247,230,.92)';
-  g.fillText(label, x + PW / 2, PANEL_Y + PH + 34);
+  g.fillText(label, x + 10 + tw / 2, y + 30);
 }
 
 function drawMarker(x, y, r, t, wrong) {
@@ -248,83 +265,86 @@ function drawMarker(x, y, r, t, wrong) {
   g.restore();
 }
 
+function bottomY() {
+  const last = LAY.panels[1];
+  return last.y + PH + 14; // first free strip under the pictures
+}
+
 function render(t) {
+  const { W, H, panels } = LAY;
   const [top, bot] = THEMES[S.level];
   const bg = g.createLinearGradient(0, 0, 0, H);
   bg.addColorStop(0, top); bg.addColorStop(1, bot);
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
-  // faint backdrop dots
   g.fillStyle = 'rgba(255,255,255,.05)';
   for (let x = 30; x < W; x += 64) for (let y = 24; y < H; y += 64) {
     g.beginPath(); g.arc(x + ((y / 64) % 2) * 32, y, 3, 0, Math.PI * 2); g.fill();
   }
   if (!panelL) { // title backdrop: paint the market isle behind the card
     panelL = paintPanel(LEVELS[2], new Set());
-    panelR = paintPanel(LEVELS[2], new Set(LEVELS[2].diffs.map((_, i) => i)));
+    panelR = paintPanel(LEVELS[2], new Set(LEVELS[2].diffs.map(d => d.k)));
   }
   const shX = S.shake > 0 ? Math.sin(t * 70) * 7 * S.shake * S.shake : 0;
   g.save();
   g.translate(shX, 0);
-  drawPanel(panelL, LEFT_X, 'ORIGINAL');
-  drawPanel(panelR, RIGHT_X, 'TWIN');
+  drawPanel(panelL, panels[0], 'ORIGINAL');
+  drawPanel(panelR, panels[1], 'TWIN');
   // ambient life, identical phase in both panels so it never reads as a difference
-  for (const px of [LEFT_X, RIGHT_X]) {
+  for (const pos of panels) {
     g.save();
-    g.beginPath(); g.roundRect(px, PANEL_Y, PW, PH, 10); g.clip();
-    g.translate(px, PANEL_Y);
+    g.beginPath(); g.roundRect(pos.x, pos.y, PW, PH, 10); g.clip();
+    g.translate(pos.x, pos.y);
     LEVELS[S.level].ambient(g, t);
     g.restore();
   }
-  // centre medallion
+  // medallion between the pictures (side gap in landscape, seam in portrait)
+  const mx = LAY.portrait ? W / 2 : W / 2;
+  const my = LAY.portrait ? panels[0].y + PH + 10 : panels[0].y + PH / 2;
+  const mr = LAY.portrait ? 21 : 30;
   g.save();
   g.fillStyle = '#ffd75e';
   g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = 10;
-  g.beginPath(); g.arc(W / 2, PANEL_Y + PH / 2, 30, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(mx, my, mr, 0, Math.PI * 2); g.fill();
   g.restore();
   g.fillStyle = '#5a3a08';
-  g.font = '900 24px "Trebuchet MS", sans-serif';
+  g.font = `900 ${LAY.portrait ? 17 : 24}px "Trebuchet MS", sans-serif`;
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText('VS', W / 2, PANEL_Y + PH / 2 + 1);
+  g.fillText('VS', mx, my + 1);
   g.textBaseline = 'alphabetic';
 
-  // found markers on both panels
   const lv = LEVELS[S.level];
   for (const i of S.found) {
     const d = lv.diffs[i];
     const m = S.marks.find(mk => !mk.wrong && mk.x === d.x && mk.y === d.y);
-    drawMarker(LEFT_X + d.x, PANEL_Y + d.y, Math.max(24, d.r * 0.82), m ? m.t : 9, false);
-    drawMarker(RIGHT_X + d.x, PANEL_Y + d.y, Math.max(24, d.r * 0.82), m ? m.t : 9, false);
+    for (const pos of panels)
+      drawMarker(pos.x + d.x, pos.y + d.y, Math.max(24, d.r * 0.82), m ? m.t : 9, false);
   }
-  for (const m of S.marks.filter(mk => mk.wrong)) {
-    drawMarker(LEFT_X + m.x, PANEL_Y + m.y, m.r, m.t, true);
-    drawMarker(RIGHT_X + m.x, PANEL_Y + m.y, m.r, m.t, true);
-  }
-  // hint pulse: a wide ring around the neighbourhood, never the exact spot
+  for (const m of S.marks.filter(mk => mk.wrong))
+    for (const pos of panels)
+      drawMarker(pos.x + m.x, pos.y + m.y, m.r, m.t, true);
   if (S.hintPulse) {
     const hp = S.hintPulse;
     const rr = 74 + Math.sin(hp.t * 6) * 10;
-    for (const px of [LEFT_X, RIGHT_X]) {
+    for (const pos of panels) {
       g.save();
       g.globalAlpha = Math.max(0, 1 - hp.t / 2.4);
       g.lineWidth = 5; g.strokeStyle = '#7ee8fa';
       g.setLineDash([12, 9]);
-      g.beginPath(); g.arc(px + hp.x, PANEL_Y + hp.y, rr, 0, Math.PI * 2); g.stroke();
+      g.beginPath(); g.arc(pos.x + hp.x, pos.y + hp.y, rr, 0, Math.PI * 2); g.stroke();
       g.restore();
     }
   }
-  // particles (mirrored)
   for (const p of S.particles) {
     g.globalAlpha = Math.max(0, 1 - p.t / p.life);
     g.fillStyle = p.col;
-    for (const px of [LEFT_X, RIGHT_X]) {
-      g.beginPath(); g.arc(px + p.x, PANEL_Y + p.y, p.r, 0, Math.PI * 2); g.fill();
+    for (const pos of panels) {
+      g.beginPath(); g.arc(pos.x + p.x, pos.y + p.y, p.r, 0, Math.PI * 2); g.fill();
     }
   }
   g.globalAlpha = 1;
-  // keyboard aim crosshair, mirrored
   if (S.aimOn && S.screen === 'play') {
-    for (const px of [LEFT_X, RIGHT_X]) {
-      const x = px + S.aim.x, y = PANEL_Y + S.aim.y;
+    for (const pos of panels) {
+      const x = pos.x + S.aim.x, y = pos.y + S.aim.y;
       g.strokeStyle = '#ffffff'; g.lineWidth = 2.6;
       g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 4;
       g.beginPath(); g.arc(x, y, 17, 0, Math.PI * 2); g.stroke();
@@ -337,7 +357,6 @@ function render(t) {
       g.shadowBlur = 0;
     }
   }
-  // magnifier loupe
   if (S.loupe && S.screen === 'play') drawLoupe();
   g.restore();
 
@@ -348,62 +367,66 @@ function render(t) {
 function drawLoupe() {
   const { x, y, side } = S.loupe;
   const img = side === 0 ? panelL : panelR;
-  const px = side === 0 ? LEFT_X : RIGHT_X;
+  const pos = LAY.panels[side];
   const R = 96, zoom = 2.1;
   g.save();
   g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 16;
   g.fillStyle = '#fff7e6';
-  g.beginPath(); g.arc(px + x, PANEL_Y + y, R + 6, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(pos.x + x, pos.y + y, R + 6, 0, Math.PI * 2); g.fill();
   g.shadowBlur = 0;
-  g.beginPath(); g.arc(px + x, PANEL_Y + y, R, 0, Math.PI * 2); g.clip();
+  g.beginPath(); g.arc(pos.x + x, pos.y + y, R, 0, Math.PI * 2); g.clip();
   const srcR = (R / zoom) * 2; // offscreen panels are 2x
   g.drawImage(img, x * 2 - srcR, y * 2 - srcR, srcR * 2, srcR * 2,
-    px + x - R, PANEL_Y + y - R, R * 2, R * 2);
+    pos.x + x - R, pos.y + y - R, R * 2, R * 2);
   g.restore();
 }
 
 function drawBottomBar(lv) {
+  // v2: compact counter row — the pictures get the height, not the text.
   const remaining = lv.diffs.length - S.found.size;
-  const y = PANEL_Y + PH + 52;
+  const y = bottomY() + 52; // toast strip (44px) sits above this row
   g.textAlign = 'center';
-  g.font = '900 54px "Trebuchet MS", sans-serif';
+  g.font = '900 34px "Trebuchet MS", sans-serif';
   g.fillStyle = '#ffd75e';
-  g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = 6; g.shadowOffsetY = 3;
+  g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = 5; g.shadowOffsetY = 2;
   g.fillText(remaining === 0 ? 'All found!' :
-    `${remaining} difference${remaining === 1 ? '' : 's'} left`, W / 2, y + 44);
+    `${remaining} difference${remaining === 1 ? '' : 's'} left`, LAY.W / 2, y + 34);
   g.shadowBlur = 0; g.shadowOffsetY = 0;
-  // pips: one per difference
-  const n = lv.diffs.length, gap = 34, x0 = W / 2 - ((n - 1) * gap) / 2;
+  const n = lv.diffs.length, gap = 32, x0 = LAY.W / 2 - ((n - 1) * gap) / 2;
   for (let i = 0; i < n; i++) {
     const x = x0 + i * gap;
-    g.beginPath(); g.arc(x, y + 78, 11, 0, Math.PI * 2);
+    g.beginPath(); g.arc(x, y + 58, 10, 0, Math.PI * 2);
     if (i < S.found.size) { g.fillStyle = '#2ec4b6'; g.fill(); }
     else { g.strokeStyle = 'rgba(255,247,230,.65)'; g.lineWidth = 2.6; g.stroke(); }
     if (i < S.found.size) {
       g.strokeStyle = '#0c3a36'; g.lineWidth = 3; g.lineCap = 'round';
       g.beginPath();
-      g.moveTo(x - 5, y + 78); g.lineTo(x - 1.5, y + 82); g.lineTo(x + 6, y + 73);
+      g.moveTo(x - 5, y + 58); g.lineTo(x - 1.5, y + 62); g.lineTo(x + 6, y + 53);
       g.stroke();
     }
   }
-  g.font = '700 19px "Trebuchet MS", sans-serif';
+  g.font = '700 18px "Trebuchet MS", sans-serif';
   g.fillStyle = 'rgba(255,247,230,.85)';
-  g.fillText('Click a difference in either picture · Arrows + Enter · H hint · hold Z magnify · P pause',
-    W / 2, y + 106);
+  g.fillText(coarsePointer
+    ? 'Tap a difference in either picture'
+    : 'Click a difference in either picture · Arrows + Enter · H hint · hold Z magnify · P pause',
+    LAY.W / 2, y + 88);
 }
 
 function drawBanner() {
-  g.font = '800 27px "Trebuchet MS", sans-serif';
-  const w = g.measureText(S.banner).width + 52;
-  const x = (W - w) / 2, y = 60;
+  // v2: toast lives in the strip under the pictures, never over the art,
+  // so a difference near the top edge can no longer hide behind it.
+  g.font = '800 25px "Trebuchet MS", sans-serif';
+  const w = Math.min(LAY.W - 32, g.measureText(S.banner).width + 52);
+  const x = (LAY.W - w) / 2, y = bottomY();
   g.save();
   g.globalAlpha = Math.min(1, S.bannerT / 0.4);
-  g.fillStyle = 'rgba(12,20,40,.82)';
-  g.beginPath(); g.roundRect(x, y, w, 46, 23); g.fill();
+  g.fillStyle = 'rgba(12,20,40,.88)';
+  g.beginPath(); g.roundRect(x, y, w, 44, 22); g.fill();
   g.strokeStyle = 'rgba(255,215,94,.8)'; g.lineWidth = 2.4; g.stroke();
   g.fillStyle = '#fff7e6';
   g.textAlign = 'center';
-  g.fillText(S.banner, W / 2, y + 32);
+  g.fillText(S.banner, LAY.W / 2, y + 31);
   g.restore();
 }
 
@@ -442,21 +465,43 @@ function step(dt) {
 function toStage(ev) {
   const r = cv.getBoundingClientRect();
   return {
-    x: (ev.clientX - r.left) * (W / r.width),
-    y: (ev.clientY - r.top) * (H / r.height),
+    x: (ev.clientX - r.left) * (LAY.W / r.width),
+    y: (ev.clientY - r.top) * (LAY.H / r.height),
   };
 }
 function panelHit(p) {
-  if (p.y < PANEL_Y || p.y > PANEL_Y + PH) return null;
-  if (p.x >= LEFT_X && p.x <= LEFT_X + PW) return { x: p.x - LEFT_X, y: p.y - PANEL_Y, side: 0 };
-  if (p.x >= RIGHT_X && p.x <= RIGHT_X + PW) return { x: p.x - RIGHT_X, y: p.y - PANEL_Y, side: 1 };
+  for (let side = 0; side < 2; side++) {
+    const pos = LAY.panels[side];
+    if (p.x >= pos.x && p.x <= pos.x + PW && p.y >= pos.y && p.y <= pos.y + PH)
+      return { x: p.x - pos.x, y: p.y - pos.y, side };
+  }
   return null;
 }
+
+/* Magnifier is a toggle in v2 (touch has no "hold Z"): tap the button to
+   switch it on, drag on either picture to look around, tap it again to
+   switch off and go back to marking. While it is on, picture taps move
+   the loupe instead of marking, so inspecting never costs 5 seconds. */
+const zoomBtn = $('btn-zoom');
+function setLoupe(on, at) {
+  S.loupeOn = on;
+  S.loupe = on ? (at || { x: S.aim.x, y: S.aim.y, side: 1 }) : null;
+  zoomBtn.classList.toggle('on', on);
+  zoomBtn.setAttribute('aria-pressed', String(on));
+}
+zoomBtn.addEventListener('click', () => {
+  setLoupe(!S.loupeOn);
+  if (S.loupeOn) banner(coarsePointer
+    ? 'Magnifier on — drag to look, tap it again to mark'
+    : 'Magnifier on — move to look, click it again to mark');
+  sfx.click();
+});
 
 cv.addEventListener('pointerdown', ev => {
   const hit = panelHit(toStage(ev));
   if (!hit || S.screen !== 'play') return;
   S.aim = { x: hit.x, y: hit.y };
+  if (S.loupeOn) { S.loupe = hit; return; }
   markAt(hit.x, hit.y);
 });
 cv.addEventListener('pointermove', ev => {
@@ -469,15 +514,8 @@ cv.addEventListener('pointermove', ev => {
 cv.addEventListener('wheel', ev => {
   ev.preventDefault();
   const hit = panelHit(toStage(ev));
-  S.loupe = S.loupe ? null : hit;
+  if (hit) setLoupe(!S.loupeOn, hit);
 }, { passive: false });
-
-const zoomBtn = $('btn-zoom');
-zoomBtn.addEventListener('pointerdown', () => {
-  S.loupe = { x: S.aim.x, y: S.aim.y, side: 1 };
-});
-for (const ev of ['pointerup', 'pointerleave'])
-  zoomBtn.addEventListener(ev, () => { S.loupe = null; });
 
 document.addEventListener('keydown', ev => {
   const k = ev.key.toLowerCase();
@@ -506,7 +544,7 @@ document.addEventListener('keydown', ev => {
   else if (k === 'escape' && S.screen !== 'title') show('title');
 });
 document.addEventListener('keyup', ev => {
-  if (ev.key.toLowerCase() === 'z') S.loupe = null;
+  if (ev.key.toLowerCase() === 'z' && !S.loupeOn) S.loupe = null;
 });
 
 function toggleFullscreen() {
@@ -537,25 +575,37 @@ function firstUnfinished() {
   return i === -1 ? 0 : i;
 }
 
-/* ---------- responsive stage + portrait nudge ---------- */
-let rotateDismissed = false;
-$('btn-anyway').onclick = () => {
-  rotateDismissed = true;
-  $('rotate').classList.add('hidden');
-};
+/* ---------- responsive stage: reflow, never block ---------- */
 function fit() {
   const vw = innerWidth, vh = innerHeight;
-  const scale = Math.min(vw / W, vh / H);
+  // Portrait phones stack the pictures; everything else stays side by side.
+  // Shot mode always uses the landscape frame the dossier expects.
+  LAY = (!shotMode && vh > vw * 1.08) ? PORT : LAND;
+  const scale = Math.min(vw / LAY.W, vh / LAY.H);
   const stage = $('stage');
-  stage.style.width = `${W}px`;
-  stage.style.height = `${H}px`;
+  stage.style.width = `${LAY.W}px`;
+  stage.style.height = `${LAY.H}px`;
   stage.style.transform = `scale(${scale})`;
-  const portrait = vh > vw * 1.08;
-  $('rotate').classList.toggle('hidden', !(portrait && !rotateDismissed && !shotMode));
+  stage.classList.toggle('portrait', LAY.portrait);
+  if (cv.width !== LAY.W || cv.height !== LAY.H) {
+    cv.width = LAY.W; cv.height = LAY.H;
+    cv.style.width = `${LAY.W}px`; cv.style.height = `${LAY.H}px`;
+  }
 }
 new ResizeObserver(fit).observe(document.body);
 addEventListener('resize', fit);
+addEventListener('orientationchange', fit);
 fit();
+
+/* Touch players get touch instructions — no keyboard hints on a phone. */
+if (coarsePointer) {
+  $('how-title').textContent =
+    'Two pictures, almost the same. Tap every difference you can find ' +
+    'in either picture before the clock runs out. Wrong taps cost ' +
+    '5 seconds. Tap the magnifier to zoom in for a closer look.';
+  zoomBtn.title = 'Magnifier on/off';
+  $('btn-hint').title = 'Hint';
+}
 
 /* ---------- test hooks (develop-web-game) ---------- */
 window.render_game_to_text = () => JSON.stringify({
@@ -564,6 +614,7 @@ window.render_game_to_text = () => JSON.stringify({
   remaining: LEVELS[S.level].diffs.length - S.found.size,
   score: S.score, combo: S.combo, hints: S.hints, wrong: S.wrong,
   timeLeft: Math.round(S.timeLeft), aim: S.aim,
+  portrait: LAY.portrait, loupeOn: S.loupeOn, coarsePointer,
   note: 'panel coords: origin top-left of either picture, x right, y down, 560x470',
 });
 window.advanceTime = ms => {

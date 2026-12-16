@@ -6,10 +6,10 @@ before the clock runs out.
 
 ## The isles
 
-1. **Harbor Dawn** — lighthouse, sailboats, gulls and a market stall (8 differences)
-2. **Rainforest Temple** — waterfall, monkeys, parrots and old stone (8 differences)
+1. **Harbor Dawn** — lighthouse, sailboats, gulls and a market stall (6 differences)
+2. **Rainforest Temple** — waterfall, monkeys, parrots and old stone (10 differences)
 3. **Night Market** — lanterns, stalls, shoppers and a cat (8 differences)
-4. **Snow Observatory** — aurora, a telescope, an owl and a snowman (7 differences)
+4. **Snow Observatory** — aurora, a telescope, an owl and a snowman (10 differences)
 
 Differences vary in kind: colours change, objects vanish or appear, things
 shift position, counts change, patterns flip.
@@ -22,14 +22,18 @@ shift position, counts change, patterns flip.
   a combo multiplier (up to x5) on the 100-point base score.
 - **Hint (H)** pulses a wide ring around one remaining difference's
   neighbourhood — 3 per level, −50 points each.
-- **Magnifier**: hold **Z**, hold the magnifier button, or scroll the mouse
-  wheel over a picture for a 2x loupe.
+- **Magnifier**: tap the magnifier button to toggle a 2x loupe on, drag on
+  either picture to look around, tap it again to go back to marking (while
+  it is on, taps move the loupe instead of marking). Desktop also keeps
+  hold-**Z** and mouse-wheel toggling.
 - **Keyboard**: arrow keys move the mirrored aim crosshair, **Enter/Space**
   marks, **P** pauses, **Esc** opens the level map, **F** toggles fullscreen.
 - Finish a level to earn 1–3 stars (time left and wrong clicks count) plus a
   time bonus. Progress and best scores are saved in the browser.
-- On portrait phones the game suggests rotating to landscape, with a
-  "Play anyway" option.
+- On portrait phones the two pictures stack top-and-bottom at full width —
+  no rotate prompt — and instructions switch to touch wording. Difficulty
+  ramps 6 → 7 → 8 → 10 differences, ending with quiet count/presence
+  changes (a missing star, fence post and chimney smoke), not just colours.
 
 Every scene is drawn procedurally on canvas with a seeded RNG, so the two
 pictures are pixel-identical except for the deliberate differences. Ambient

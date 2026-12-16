@@ -2,7 +2,7 @@
 // difference indexes switched on for the right-hand panel (empty = original).
 // Difference coordinates are in panel space and double as click targets.
 import { PW, PH, rng, sky, circle, ellipse, rect, rrect, poly, line,
-  cloud, bird, star, person, tree, pine, speckle, vignette } from './paint.js';
+  cloud, bird, star, person, tree, pine, speckle, vignette } from './paint.js?v=2';
 
 /* ---------------- 1. Harbor Dawn ---------------- */
 function paintHarbor(g, on) {
@@ -471,6 +471,11 @@ function paintObservatory(g, on) {
   circle(g, 66, 70, 22, '#f2ecd8');
   circle(g, 58, 62, 5, 'rgba(180,175,155,.6)');
   circle(g, 74, 80, 4, 'rgba(180,175,155,.6)');
+  // one bright named star (difference: gone in the twin — count, not colour)
+  if (!on.has(7)) {
+    star(g, 452, 64, 8, 'rgba(255,250,220,.95)');
+    circle(g, 452, 64, 2.2, '#ffffff');
+  }
   // mountains
   poly(g, [[0, 300], [90, 196], [170, 272], [250, 208], [340, 288], [430, 216], [560, 296], [560, 340], [0, 340]], '#5a7396');
   [[90, 196], [250, 208], [430, 216]].forEach(([x, y]) =>
@@ -518,6 +523,12 @@ function paintObservatory(g, on) {
   poly(g, [[380, 314], [522, 314], [451, 268]], '#5a3d28');
   poly(g, [[392, 306], [510, 306], [451, 268]], '#eaf3fc');
   rect(g, 486, 272, 14, 30, '#8d7a6a');
+  // chimney smoke (difference: the twin's fire is out, no smoke at all)
+  if (!on.has(9)) {
+    circle(g, 493, 260, 6.5, 'rgba(240,246,255,.55)');
+    circle(g, 500, 246, 8.5, 'rgba(240,246,255,.45)');
+    circle(g, 510, 230, 11, 'rgba(240,246,255,.32)');
+  }
   rrect(g, 406, 330, 24, 24, 3, '#ffd76e');
   rrect(g, 472, 330, 24, 24, 3, on.has(3) ? '#3a4a66' : '#ffd76e');
   line(g, 418, 330, 418, 354, 'rgba(90,60,30,.6)', 2.4);
@@ -563,8 +574,9 @@ function paintObservatory(g, on) {
   rrect(g, sx - 16, 418, 34, 19, 5, '#2e7fa8');
   line(g, sx + 1, 418, sx + 1, 437, '#ffd76e', 4);
 
-  // fence + footprints
+  // fence + footprints (difference: one post missing from the twin's fence)
   for (let x = 404; x <= 548; x += 24) {
+    if (on.has(8) && x === 476) continue;
     rect(g, x, 404, 6, 26, '#6b4630');
     circle(g, x + 3, 402, 5, '#eaf3fc');
   }
@@ -591,56 +603,62 @@ export const LEVELS = [
   {
     name: 'Harbor Dawn', sub: 'Boats, gulls and a lighthouse', time: 180,
     card: 'linear-gradient(160deg,#2e7fa8,#1f5f86)', paint: paintHarbor, ambient: ambientHarbor,
+    // v2 curve 6/7/8/10: the two loudest hue swaps (lighthouse stripes,
+    // sail colour) are retired; `k` is the painter switch each diff flips,
+    // kept stable so retiring a diff never renumbers the painters.
     diffs: [
-      { x: 70, y: 196, r: 34, label: 'lighthouse stripes' },
-      { x: 352, y: 52, r: 26, label: 'a gull is missing' },
-      { x: 276, y: 250, r: 26, label: 'a window lights up' },
-      { x: 214, y: 310, r: 38, label: 'stall awning colour' },
-      { x: 445, y: 285, r: 30, label: 'the flag is gone' },
-      { x: 517, y: 292, r: 30, label: 'an extra crate' },
-      { x: 301, y: 404, r: 36, label: 'sail colour' },
-      { x: 152, y: 438, r: 44, label: 'the buoy drifted' },
+      { x: 352, y: 52, r: 26, label: 'a gull is missing', k: 1 },
+      { x: 276, y: 250, r: 26, label: 'a window lights up', k: 2 },
+      { x: 214, y: 310, r: 38, label: 'stall awning colour', k: 3 },
+      { x: 445, y: 285, r: 30, label: 'the flag is gone', k: 4 },
+      { x: 517, y: 292, r: 30, label: 'an extra crate', k: 5 },
+      { x: 152, y: 438, r: 44, label: 'the buoy drifted', k: 7 },
     ],
   },
   {
     name: 'Rainforest Temple', sub: 'Waterfall, monkeys, old stone', time: 190,
     card: 'linear-gradient(160deg,#35703a,#24522c)', paint: paintTemple, ambient: ambientTemple,
+    // parrot colour retired in v2 (pure hue, too easy at this step)
     diffs: [
-      { x: 152, y: 122, r: 30, label: 'parrot colour' },
-      { x: 512, y: 112, r: 34, label: 'a monkey is missing' },
-      { x: 462, y: 396, r: 28, label: 'an extra mushroom' },
-      { x: 222, y: 396, r: 28, label: 'a bridge plank is gone' },
-      { x: 300, y: 186, r: 26, label: 'temple gem colour' },
-      { x: 348, y: 432, r: 30, label: 'a lily pad is missing' },
-      { x: 378, y: 326, r: 28, label: 'an orchid blooms' },
-      { x: 330, y: 112, r: 30, label: 'the lantern is gone' },
+      { x: 512, y: 112, r: 34, label: 'a monkey is missing', k: 1 },
+      { x: 462, y: 396, r: 28, label: 'an extra mushroom', k: 2 },
+      { x: 222, y: 396, r: 28, label: 'a bridge plank is gone', k: 3 },
+      { x: 300, y: 186, r: 26, label: 'temple gem colour', k: 4 },
+      { x: 348, y: 432, r: 30, label: 'a lily pad is missing', k: 5 },
+      { x: 378, y: 326, r: 28, label: 'an orchid blooms', k: 6 },
+      { x: 330, y: 112, r: 30, label: 'the lantern is gone', k: 7 },
     ],
   },
   {
     name: 'Night Market', sub: 'Lanterns, stalls and shoppers', time: 200,
     card: 'linear-gradient(160deg,#6b3f74,#43295e)', paint: paintMarket, ambient: ambientMarket,
     diffs: [
-      { x: 280, y: 82, r: 30, label: 'a lantern changed colour' },
-      { x: 226, y: 295, r: 30, label: 'sign symbol' },
-      { x: 330, y: 396, r: 30, label: 'a hat is missing' },
-      { x: 328, y: 312, r: 28, label: 'an extra jar' },
-      { x: 58, y: 408, r: 34, label: 'a cat appeared' },
-      { x: 494, y: 224, r: 30, label: 'a balloon is missing' },
-      { x: 280, y: 248, r: 40, label: 'awning colour' },
-      { x: 492, y: 62, r: 36, label: 'the moon flipped' },
+      { x: 280, y: 82, r: 30, label: 'a lantern changed colour', k: 0 },
+      { x: 226, y: 295, r: 30, label: 'sign symbol', k: 1 },
+      { x: 330, y: 396, r: 30, label: 'a hat is missing', k: 2 },
+      { x: 328, y: 312, r: 28, label: 'an extra jar', k: 3 },
+      { x: 58, y: 408, r: 34, label: 'a cat appeared', k: 4 },
+      { x: 494, y: 224, r: 30, label: 'a balloon is missing', k: 5 },
+      { x: 280, y: 248, r: 40, label: 'awning colour', k: 6 },
+      { x: 492, y: 62, r: 36, label: 'the moon flipped', k: 7 },
     ],
   },
   {
     name: 'Snow Observatory', sub: 'Aurora, telescope, snowman', time: 210,
     card: 'linear-gradient(160deg,#35507e,#22365e)', paint: paintObservatory, ambient: ambientObservatory,
+    // v2 finale is the hardest isle: +3 quiet count/presence diffs
+    // (star, fence post, chimney smoke), none of them hue-only.
     diffs: [
-      { x: 202, y: 218, r: 50, label: 'telescope angle' },
-      { x: 292, y: 388, r: 30, label: 'scarf colour' },
-      { x: 316, y: 350, r: 28, label: 'the owl is gone' },
-      { x: 484, y: 342, r: 28, label: 'a cabin window went dark' },
-      { x: 143, y: 436, r: 52, label: 'the sled moved' },
-      { x: 150, y: 92, r: 52, label: 'aurora colour' },
-      { x: 140, y: 84, r: 44, label: 'the comet is gone' },
+      { x: 202, y: 218, r: 50, label: 'telescope angle', k: 0 },
+      { x: 292, y: 388, r: 30, label: 'scarf colour', k: 1 },
+      { x: 316, y: 350, r: 28, label: 'the owl is gone', k: 2 },
+      { x: 484, y: 342, r: 28, label: 'a cabin window went dark', k: 3 },
+      { x: 143, y: 436, r: 52, label: 'the sled moved', k: 4 },
+      { x: 150, y: 92, r: 52, label: 'aurora colour', k: 5 },
+      { x: 140, y: 84, r: 44, label: 'the comet is gone', k: 6 },
+      { x: 452, y: 64, r: 24, label: 'a bright star is missing', k: 7 },
+      { x: 479, y: 416, r: 26, label: 'a fence post is missing', k: 8 },
+      { x: 500, y: 242, r: 30, label: 'the chimney smoke is gone', k: 9 },
     ],
   },
 ];

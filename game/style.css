@@ -1,0 +1,72 @@
+/* Twin Isles — stage is a fixed 1280x720 logical frame, scaled to fit. */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; background: #10182b; }
+body { font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif; color: #fff7e6; }
+#wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(120% 120% at 50% 0%, #233a63 0%, #10182b 70%); }
+#stage { position: relative; flex: none; transform-origin: center center;
+  box-shadow: 0 18px 60px rgba(0,0,0,.55); border-radius: 14px; overflow: hidden; }
+#cv { display: block; width: 1280px; height: 720px; cursor: crosshair; touch-action: none; }
+.hidden { display: none !important; }
+
+/* HUD bar sits over the canvas top strip; only its own widgets change. */
+#hud { position: absolute; left: 0; right: 0; top: 0; height: 64px;
+  display: flex; align-items: center; gap: 12px; padding: 8px 16px; }
+#hud-title { font-size: 26px; font-weight: 800; letter-spacing: .04em;
+  text-shadow: 0 2px 0 rgba(0,0,0,.35); margin-right: auto; }
+#hud-timer, #hud-score { font-size: 26px; font-weight: 800; min-width: 92px; text-align: center;
+  background: rgba(10,18,36,.55); border: 2px solid rgba(255,247,230,.35);
+  border-radius: 12px; padding: 3px 10px; font-variant-numeric: tabular-nums; }
+#hud-timer.low { color: #ff8a7a; border-color: #ff8a7a; }
+#hud-combo { font-size: 20px; font-weight: 900; color: #ffd75e;
+  text-shadow: 0 2px 0 rgba(0,0,0,.4); }
+.hbtn { font: inherit; font-size: 20px; font-weight: 700; color: #fff7e6; cursor: pointer;
+  background: rgba(10,18,36,.55); border: 2px solid rgba(255,247,230,.35);
+  border-radius: 12px; min-width: 48px; height: 44px; padding: 0 10px;
+  transition: transform .12s ease, background .12s ease; }
+.hbtn:hover { background: rgba(38,64,110,.75); transform: translateY(-1px); }
+.hbtn:active { transform: translateY(1px) scale(.97); }
+.hbtn:disabled { opacity: .4; cursor: default; transform: none; }
+
+/* Overlay screens: entrance animates once on show, never on gameplay clicks. */
+.screen, #rotate { position: absolute; inset: 0; display: flex;
+  align-items: center; justify-content: center; background: rgba(8,14,28,.45); z-index: 5; }
+#rotate { z-index: 9; background: rgba(8,14,28,.78); }
+.panel-card { text-align: center; padding: 34px 44px; border-radius: 22px; max-width: 640px;
+  background: linear-gradient(165deg, #2b4a7d, #1a2f52);
+  border: 3px solid rgba(255,215,94,.55); box-shadow: 0 16px 44px rgba(0,0,0,.5);
+  animation: card-in .45s cubic-bezier(.2,1.4,.4,1) both; }
+.wide-card { max-width: 900px; width: 860px; }
+@keyframes card-in { from { opacity: 0; transform: translateY(26px) scale(.94); }
+  to { opacity: 1; transform: none; } }
+h1 { font-size: 76px; letter-spacing: .06em; color: #ffd75e;
+  text-shadow: 0 4px 0 #b96a1e, 0 8px 22px rgba(0,0,0,.45); }
+h2 { font-size: 42px; color: #ffd75e; text-shadow: 0 3px 0 rgba(0,0,0,.35); margin-bottom: 10px; }
+.sub { font-size: 30px; font-weight: 700; letter-spacing: .28em; text-transform: uppercase;
+  color: #bfe3ff; margin-bottom: 18px; }
+.how { font-size: 19px; line-height: 1.45; color: #e8f1ff; margin: 12px 0 20px; }
+.ver { margin-top: 16px; font-size: 14px; color: #9db8dd; }
+.big { font: inherit; display: block; width: 320px; margin: 10px auto 0; cursor: pointer;
+  font-size: 26px; font-weight: 800; color: #3a2403; padding: 13px 20px; border: none;
+  border-radius: 16px; background: linear-gradient(180deg, #ffe08a, #ffb84d);
+  box-shadow: 0 5px 0 #b96a1e, 0 10px 22px rgba(0,0,0,.35);
+  transition: transform .12s ease, filter .12s ease; }
+.big:hover { filter: brightness(1.06); transform: translateY(-2px); }
+.big:active { transform: translateY(2px); box-shadow: 0 2px 0 #b96a1e; }
+.big.alt { background: linear-gradient(180deg, #cfe6ff, #8fc0f2); color: #123;
+  box-shadow: 0 5px 0 #4a7396, 0 10px 22px rgba(0,0,0,.35); }
+#win-stars { font-size: 64px; color: #ffd75e; letter-spacing: .18em;
+  text-shadow: 0 4px 0 rgba(0,0,0,.35); }
+#win-stars .off { color: rgba(255,247,230,.25); }
+#map-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin: 18px 0 6px; }
+.map-cell { font: inherit; cursor: pointer; border-radius: 16px; padding: 18px 10px 14px;
+  border: 3px solid rgba(255,247,230,.3); color: #fff7e6; text-align: center;
+  transition: transform .14s ease, border-color .14s ease; }
+.map-cell:hover { transform: translateY(-3px); border-color: #ffd75e; }
+.map-cell .n { font-size: 15px; font-weight: 800; letter-spacing: .2em; opacity: .85; }
+.map-cell .t { font-size: 23px; font-weight: 800; margin: 4px 0; }
+.map-cell .d { font-size: 15px; opacity: .9; }
+.map-cell .s { font-size: 24px; color: #ffd75e; margin-top: 6px; letter-spacing: .12em; }
+.map-cell .s .off { color: rgba(255,247,230,.25); }
+@media (pointer: coarse) { .panel-card { box-shadow: none; } }
+@media (prefers-reduced-motion: reduce) { .panel-card { animation: none; } }

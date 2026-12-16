@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Twin Isles — Spot the Difference</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="wrap">
+  <div id="stage">
+    <canvas id="cv" width="1280" height="720"></canvas>
+
+    <div id="hud" class="hidden">
+      <button id="btn-menu" class="hbtn" title="Level map (Esc)">&#9776;</button>
+      <div id="hud-title">Harbor Dawn</div>
+      <div id="hud-timer" title="Time left">3:00</div>
+      <div id="hud-score" title="Score">0</div>
+      <div id="hud-combo" class="hidden">COMBO x2</div>
+      <button id="btn-hint" class="hbtn wide" title="Hint (H)">&#128161; Hint <span id="hint-n">3</span></button>
+      <button id="btn-zoom" class="hbtn" title="Hold to magnify (Z)">&#128269;</button>
+      <button id="btn-pause" class="hbtn" title="Pause (P)">&#10073;&#10073;</button>
+    </div>
+
+    <div id="screen-title" class="screen">
+      <div class="panel-card">
+        <h1>TWIN ISLES</h1>
+        <p class="sub">Spot the Difference</p>
+        <p class="how">Two pictures, almost the same. Click every difference you can find
+        in either picture before the clock runs out. Wrong clicks cost 5 seconds.
+        Arrow keys aim, Enter marks, H hints, hold Z to magnify.</p>
+        <button id="btn-play" class="big">Play</button>
+        <button id="btn-map" class="big alt">Level Map</button>
+        <p class="ver">v1.0</p>
+      </div>
+    </div>
+
+    <div id="screen-map" class="screen hidden">
+      <div class="panel-card wide-card">
+        <h2>Choose an Isle</h2>
+        <div id="map-grid"></div>
+        <p id="map-total" class="how"></p>
+        <button id="btn-map-back" class="big alt">Back</button>
+      </div>
+    </div>
+
+    <div id="screen-win" class="screen hidden">
+      <div class="panel-card">
+        <h2 id="win-title">Isle Complete!</h2>
+        <div id="win-stars">&#9733;&#9733;&#9733;</div>
+        <p id="win-stats" class="how"></p>
+        <button id="btn-next" class="big">Next Isle</button>
+        <button id="btn-replay" class="big alt">Replay</button>
+        <button id="btn-win-map" class="big alt">Level Map</button>
+      </div>
+    </div>
+
+    <div id="screen-lose" class="screen hidden">
+      <div class="panel-card">
+        <h2>Out of Time</h2>
+        <p id="lose-stats" class="how"></p>
+        <button id="btn-retry" class="big">Try Again</button>
+        <button id="btn-lose-map" class="big alt">Level Map</button>
+      </div>
+    </div>
+
+    <div id="screen-pause" class="screen hidden">
+      <div class="panel-card">
+        <h2>Paused</h2>
+        <button id="btn-resume" class="big">Resume</button>
+        <button id="btn-restart" class="big alt">Restart Isle</button>
+        <button id="btn-quit" class="big alt">Level Map</button>
+      </div>
+    </div>
+
+    <div id="rotate" class="hidden">
+      <div class="panel-card">
+        <h2>Rotate to landscape</h2>
+        <p class="how">Twin Isles plays best sideways, with both pictures side by side.</p>
+        <button id="btn-anyway" class="big">Play anyway</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script type="module" src="src/game.js"></script>
+</body>
+</html>

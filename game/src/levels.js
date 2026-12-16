@@ -2,7 +2,7 @@
 // difference indexes switched on for the right-hand panel (empty = original).
 // Difference coordinates are in panel space and double as click targets.
 import { PW, PH, rng, sky, circle, ellipse, rect, rrect, poly, line,
-  cloud, bird, star, person, tree, pine, speckle, vignette } from './paint.js?v=2';
+  cloud, bird, star, person, tree, pine, speckle, vignette } from './paint.js?v=3';
 
 /* ---------------- 1. Harbor Dawn ---------------- */
 function paintHarbor(g, on) {
@@ -354,7 +354,9 @@ function paintMarket(g, on) {
       poly(g, [[x - 8 + i * 21, 262], [x + 13 + i * 21, 262],
         [x + 8 + i * 21, 232], [x - 3 + i * 21, 232]], i % 2 ? awnB : awnA);
     goods(x);
-    circle(g, x + 75, 300, 44, 'rgba(255,200,100,.13)');
+    // v3: stall glow kept faint and small — at r44/.13 it read as a
+    // translucent artefact disc floating over the goods.
+    circle(g, x + 75, 302, 34, 'rgba(255,200,100,.05)');
   };
   // left stall: fruit pyramids
   stall(18, '#e2483d', '#fdf6ec', (x) => {

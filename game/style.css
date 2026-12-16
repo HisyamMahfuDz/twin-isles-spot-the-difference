@@ -1,8 +1,8 @@
 /* Twin Isles — stage is a fixed 1280x720 logical frame, scaled to fit. */
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html, body { height: 100%; overflow: hidden; background: #10182b; }
+html, body { height: 100%; height: 100dvh; overflow: hidden; background: #10182b; }
 body { font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif; color: #fff7e6; }
-#wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+#wrap { position: fixed; inset: 0; height: 100dvh; display: flex; align-items: center; justify-content: center;
   background: radial-gradient(120% 120% at 50% 0%, #233a63 0%, #10182b 70%); }
 #stage { position: relative; flex: none; transform-origin: center center;
   box-shadow: 0 18px 60px rgba(0,0,0,.55); border-radius: 14px; overflow: hidden; }
@@ -75,16 +75,20 @@ h2 { font-size: 42px; color: #ffd75e; text-shadow: 0 3px 0 rgba(0,0,0,.35); marg
 .hbtn.on { background: #ffd75e; color: #3a2403; border-color: #fff7e6;
   box-shadow: 0 0 0 3px rgba(255,215,94,.45); }
 
-/* v2 portrait stage (680 logical px wide): HUD compacts, cards fit,
-   the level map becomes 2x2. Pictures stack in canvas, not CSS. */
-#stage.portrait #hud { gap: 7px; padding: 8px 10px; }
-#stage.portrait #hud-title { font-size: 20px; }
+/* v3 portrait stage (616 logical px wide): the HUD buttons are 76
+   logical px so that, after the stage scale (~0.54-0.63 on phones),
+   menu/loupe/pause still land at 40+ real CSS px touch targets.
+   The level title yields its row space to them (the toast names the
+   isle at start); cards fit, the level map becomes 2x2. */
+#stage.portrait #hud { height: 88px; gap: 6px; padding: 6px 8px; }
+#stage.portrait #hud-title { display: none; }
 #stage.portrait #hud-timer, #stage.portrait #hud-score {
-  font-size: 20px; min-width: 66px; padding: 3px 6px; }
-#stage.portrait #hud-combo { font-size: 16px; }
-#stage.portrait .hbtn { min-width: 42px; height: 42px; font-size: 18px; padding: 0 7px; }
-#stage.portrait .panel-card { max-width: 600px; padding: 28px 30px; }
-#stage.portrait .wide-card { width: 620px; }
-#stage.portrait h1 { font-size: 58px; }
+  font-size: 24px; min-width: 72px; padding: 10px 6px; }
+#stage.portrait #hud-combo { font-size: 19px; }
+#stage.portrait .hbtn { min-width: 76px; height: 76px; font-size: 26px; padding: 0 8px; }
+#stage.portrait #btn-hint { min-width: 118px; font-size: 23px; }
+#stage.portrait .panel-card { max-width: 560px; padding: 28px 30px; }
+#stage.portrait .wide-card { width: 580px; }
+#stage.portrait h1 { font-size: 54px; }
 #stage.portrait #map-grid { grid-template-columns: repeat(2, 1fr); }
 #stage.portrait .big { width: 300px; }

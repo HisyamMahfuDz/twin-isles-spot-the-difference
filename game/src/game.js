@@ -1,9 +1,9 @@
 // Twin Isles engine: state, input, HUD, effects. The two pictures are painted
 // once per level into offscreen canvases; each frame only blits them and draws
 // markers/particles on top, so a click never re-renders the scene.
-import { PW, PH } from './paint.js?v=2';
-import { LEVELS } from './levels.js?v=2';
-import { sfx } from './audio.js?v=2';
+import { PW, PH } from './paint.js?v=3';
+import { LEVELS } from './levels.js?v=3';
+import { sfx } from './audio.js?v=3';
 
 const $ = id => document.getElementById(id);
 const cv = $('cv'), g = cv.getContext('2d');
@@ -15,8 +15,15 @@ const cv = $('cv'), g = cv.getContext('2d');
    Panel coordinates (where diffs live) never change — only placement. */
 const LAND = { W: 1280, H: 720, portrait: false,
   panels: [{ x: 42, y: 86 }, { x: 1280 - 42 - PW, y: 86 }] };
-const PORT = { W: 680, H: 1220, portrait: true,
-  panels: [{ x: 60, y: 86 }, { x: 60, y: 86 + PH + 20 }] };
+/* v3 portrait frame is slimmer and shorter than v2 (616x1188, was
+   680x1220): on a tall phone the width now sets the scale, so the
+   pictures grow and the side margin shrinks toward ~12-18 CSS px; on a
+   short phone (390x664, 360x640) the height sets it and the whole
+   frame still fits the visible viewport with no scroll. The taller
+   HUD strip (real 40px+ touch targets, see style.css) is paid for by
+   the tighter seam and bottom bar. */
+const PORT = { W: 616, H: 1188, portrait: true,
+  panels: [{ x: 28, y: 96 }, { x: 28, y: 96 + PH + 14 }] };
 let LAY = LAND;
 const coarsePointer = matchMedia('(pointer: coarse)').matches ||
   'ontouchstart' in window;
@@ -267,7 +274,7 @@ function drawMarker(x, y, r, t, wrong) {
 
 function bottomY() {
   const last = LAY.panels[1];
-  return last.y + PH + 14; // first free strip under the pictures
+  return last.y + PH + (LAY.portrait ? 8 : 14); // first strip under the pictures
 }
 
 function render(t) {
@@ -299,8 +306,8 @@ function render(t) {
   }
   // medallion between the pictures (side gap in landscape, seam in portrait)
   const mx = LAY.portrait ? W / 2 : W / 2;
-  const my = LAY.portrait ? panels[0].y + PH + 10 : panels[0].y + PH / 2;
-  const mr = LAY.portrait ? 21 : 30;
+  const my = LAY.portrait ? panels[0].y + PH + 7 : panels[0].y + PH / 2;
+  const mr = LAY.portrait ? 18 : 30;
   g.save();
   g.fillStyle = '#ffd75e';
   g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = 10;
@@ -357,51 +364,88 @@ function render(t) {
       g.shadowBlur = 0;
     }
   }
-  if (S.loupe && S.screen === 'play') drawLoupe();
   g.restore();
 
   drawBottomBar(lv);
   if (S.bannerT > 0 && (S.screen === 'play' || shotMode)) drawBanner();
+  // v3 z-order: the lens draws last, above the toast strip, so a banner
+  // can never cover the magnified picture the finger is inspecting.
+  if (S.loupe && S.screen === 'play') {
+    g.save();
+    g.translate(shX, 0);
+    drawLoupe();
+    g.restore();
+  }
+}
+
+/* v3: the lens floats ~130 logical px above the finger (~70-80 CSS px
+   on a phone) so the fingertip never covers the magnified centre;
+   near the top edge it flips below the finger instead. The inspected
+   point itself stays marked with a small ring. Mouse/keyboard use
+   (fine pointer) keeps the lens centred on the cursor. */
+function loupeCenter() {
+  const { x, y, side } = S.loupe;
+  const pos = LAY.panels[side];
+  const R = 96;
+  const px = pos.x + x, py = pos.y + y; // the point under the finger
+  const lift = coarsePointer ? 132 : 0;
+  let cy = py - lift;
+  if (cy - R - 6 < 4) cy = py + lift;
+  cy = Math.max(R + 6, Math.min(LAY.H - R - 6, cy));
+  const cx = Math.max(R + 6, Math.min(LAY.W - R - 6, px));
+  return { cx, cy, px, py, lift, R };
 }
 
 function drawLoupe() {
   const { x, y, side } = S.loupe;
   const img = side === 0 ? panelL : panelR;
-  const pos = LAY.panels[side];
-  const R = 96, zoom = 2.1;
+  const zoom = 2.1;
+  const { cx, cy, px, py, lift, R } = loupeCenter();
   g.save();
   g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 16;
   g.fillStyle = '#fff7e6';
-  g.beginPath(); g.arc(pos.x + x, pos.y + y, R + 6, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(cx, cy, R + 6, 0, Math.PI * 2); g.fill();
   g.shadowBlur = 0;
-  g.beginPath(); g.arc(pos.x + x, pos.y + y, R, 0, Math.PI * 2); g.clip();
+  g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.clip();
   const srcR = (R / zoom) * 2; // offscreen panels are 2x
   g.drawImage(img, x * 2 - srcR, y * 2 - srcR, srcR * 2, srcR * 2,
-    pos.x + x - R, pos.y + y - R, R * 2, R * 2);
+    cx - R, cy - R, R * 2, R * 2);
   g.restore();
+  if (lift) {
+    g.save();
+    g.strokeStyle = '#ffd75e'; g.lineWidth = 3.4;
+    g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 5;
+    g.beginPath(); g.arc(px, py, 13, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = '#ffd75e';
+    g.beginPath(); g.arc(px, py, 3.2, 0, Math.PI * 2); g.fill();
+    g.restore();
+  }
 }
 
 function drawBottomBar(lv) {
   // v2: compact counter row — the pictures get the height, not the text.
   const remaining = lv.diffs.length - S.found.size;
-  const y = bottomY() + 52; // toast strip (44px) sits above this row
+  const y = bottomY() + (LAY.portrait ? 48 : 52); // toast strip sits above
   g.textAlign = 'center';
-  g.font = '900 34px "Trebuchet MS", sans-serif';
+  g.font = `900 ${LAY.portrait ? 30 : 34}px "Trebuchet MS", sans-serif`;
   g.fillStyle = '#ffd75e';
   g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = 5; g.shadowOffsetY = 2;
+  const dy = LAY.portrait ? { text: 26, pips: 46, help: 70 }
+    : { text: 34, pips: 58, help: 88 };
   g.fillText(remaining === 0 ? 'All found!' :
-    `${remaining} difference${remaining === 1 ? '' : 's'} left`, LAY.W / 2, y + 34);
+    `${remaining} difference${remaining === 1 ? '' : 's'} left`, LAY.W / 2, y + dy.text);
   g.shadowBlur = 0; g.shadowOffsetY = 0;
   const n = lv.diffs.length, gap = 32, x0 = LAY.W / 2 - ((n - 1) * gap) / 2;
   for (let i = 0; i < n; i++) {
     const x = x0 + i * gap;
-    g.beginPath(); g.arc(x, y + 58, 10, 0, Math.PI * 2);
+    g.beginPath(); g.arc(x, y + dy.pips, 10, 0, Math.PI * 2);
     if (i < S.found.size) { g.fillStyle = '#2ec4b6'; g.fill(); }
     else { g.strokeStyle = 'rgba(255,247,230,.65)'; g.lineWidth = 2.6; g.stroke(); }
     if (i < S.found.size) {
       g.strokeStyle = '#0c3a36'; g.lineWidth = 3; g.lineCap = 'round';
       g.beginPath();
-      g.moveTo(x - 5, y + 58); g.lineTo(x - 1.5, y + 62); g.lineTo(x + 6, y + 53);
+      g.moveTo(x - 5, y + dy.pips); g.lineTo(x - 1.5, y + dy.pips + 4);
+      g.lineTo(x + 6, y + dy.pips - 5);
       g.stroke();
     }
   }
@@ -410,7 +454,7 @@ function drawBottomBar(lv) {
   g.fillText(coarsePointer
     ? 'Tap a difference in either picture'
     : 'Click a difference in either picture · Arrows + Enter · H hint · hold Z magnify · P pause',
-    LAY.W / 2, y + 88);
+    LAY.W / 2, y + dy.help);
 }
 
 function drawBanner() {
@@ -577,7 +621,12 @@ function firstUnfinished() {
 
 /* ---------- responsive stage: reflow, never block ---------- */
 function fit() {
-  const vw = innerWidth, vh = innerHeight;
+  // v3: size against the *visible* viewport (visualViewport tracks the
+  // real height left by mobile browser chrome, like 100dvh), so a short
+  // phone never clips or scrolls the frame.
+  const vv = window.visualViewport;
+  const vw = vv ? vv.width : innerWidth;
+  const vh = vv ? vv.height : innerHeight;
   // Portrait phones stack the pictures; everything else stays side by side.
   // Shot mode always uses the landscape frame the dossier expects.
   LAY = (!shotMode && vh > vw * 1.08) ? PORT : LAND;
@@ -595,6 +644,7 @@ function fit() {
 new ResizeObserver(fit).observe(document.body);
 addEventListener('resize', fit);
 addEventListener('orientationchange', fit);
+window.visualViewport?.addEventListener('resize', fit);
 fit();
 
 /* Touch players get touch instructions — no keyboard hints on a phone. */
@@ -622,7 +672,8 @@ window.advanceTime = ms => {
   for (let i = 0; i < steps; i++) step(1 / 60);
   render(clock);
 };
-window.__twin = { S, LEVELS, startLevel, markAt, useHint, show };
+window.__twin = { S, LEVELS, startLevel, markAt, useHint, show, loupeCenter,
+  layout: () => LAY };
 
 /* ---------- boot ---------- */
 if (shotMode) {
